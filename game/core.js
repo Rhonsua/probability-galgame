@@ -13,11 +13,35 @@ const Course = (() => {
     const a=values.slice(), r=random(seed);
     for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;
   }
+  const answerFormat = '整数填准确值。非整数可填准确分数，或四舍五入保留至少三位有效数字。';
+  const numberToken = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  function normalizedNumber(raw) {
+    return String(raw).normalize('NFKC').trim().replace(/−/g,'-').replace(/[⁄∕]/g,'/');
+  }
   function parseNum(raw) {
-    let s=String(raw).normalize('NFKC').trim().replace(/\s+/g,'').replace(/−/g,'-').replace(/⁄/g,'/');
-    const pct=s.endsWith('%');if(pct)s=s.slice(0,-1);
-    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/.test(s))return NaN;
-    const t=s.split('/').map(Number), v=t[0]/(t.length===2?t[1]:1)/(pct?100:1);return Number.isFinite(v)?v:NaN;
+    const text = normalizedNumber(raw), percent = text.endsWith('%');
+    if (text.length > 128) return NaN;
+    const parts = (percent ? text.slice(0, -1) : text).split('/').map(s => s.trim());
+    if (parts.length > 2 || parts.some(s => !numberToken.test(s))) return NaN;
+    const values = parts.map(Number);
+    if (values.some((v, i) => !Number.isFinite(v) || (v === 0 && /[1-9]/.test(parts[i].split(/e/i)[0])))) return NaN;
+    const value = values[0] / (values[1] ?? 1) / (percent ? 100 : 1);
+    return Number.isFinite(value) && (value !== 0 || values[0] === 0) ? value : NaN;
+  }
+  // Keep exact fractions exact even when two large integers round to the same double.
+  function decimalRatio(token) {
+    const [mantissa, exponent = '0'] = token.trim().toLowerCase().split('e');
+    const [whole, decimals = ''] = mantissa.split('.');
+    const digits = BigInt(whole + decimals);
+    if (digits === 0n) return [0n, 1n];
+    const scale = Number(exponent) - decimals.length;
+    return scale >= 0 ? [digits * 10n ** BigInt(scale), 1n] : [digits, 10n ** BigInt(-scale)];
+  }
+  function exactRatio(raw) {
+    const text = normalizedNumber(raw), percent = text.endsWith('%');
+    const [top, bottom = '1'] = (percent ? text.slice(0, -1) : text).split('/');
+    const [a, b] = decimalRatio(top), [c, d] = decimalRatio(bottom);
+    return [a * d, b * c * (percent ? 100n : 1n)];
   }
   function identify(unit,stem) {
     const tests=[
@@ -56,10 +80,17 @@ const Course = (() => {
     if(q.type==='num'){
       const x=parseNum(val),y=parseNum(q.answer);
       if(!Number.isFinite(x)||!Number.isFinite(y))return false;
-      if(x===y)return true;
-      if(x===0||y===0)return false;
-      const tolerance=String(val).normalize('NFKC').includes('/')?Math.max(1,Math.abs(y))*Number.EPSILON*8:Math.min(.000501,Math.abs(y)*.005);
-      return Math.abs(x-y)<=tolerance;
+      if(Number.isInteger(y)||normalizedNumber(val).includes('/')){
+        const [a,b]=exactRatio(val),[c,d]=exactRatio(q.answer);
+        return a*d===b*c;
+      }
+      const equalAtPrecision = expected => Math.abs(x - expected) <= Math.abs(expected) * Number.EPSILON * 2;
+      if(equalAtPrecision(y))return true;
+      if(x===0)return false;
+      for(let digits=3; digits<=16; digits++){
+        if(equalAtPrecision(Number(y.toPrecision(digits))))return true;
+      }
+      return false;
     }
     return Array.isArray(val)&&val.length===q.count&&new Set(val).size===q.count&&val.every(i=>Number.isInteger(i)&&i>=0&&i<q.count);
   }
@@ -112,7 +143,7 @@ const Course = (() => {
       if(w){w.tries++;w.lastDay=g.day;w.passed=correct&&!hint;if(!w.passed)w.due=g.day+1;}
     }
     if(mode==='exam'&&correct)g.finalScore+=((g.phase==='morning'?g.idx:6+g.idx)<8?8:9);
-    g.active={ri:g.records.length-1,extra,repeat:(mode==='chain'||mode==='extra')&&!correct,needs:!correct&&g.strict&&!isExam(g)&&!extra&&mode!=='diagnostic'&&mode!=='recall'?3:0};
+    g.active={ri:g.records.length-1,extra,repeat:(mode==='chain'||mode==='extra')&&!correct,needs:!correct&&g.strict&&['morning','afternoon','chain'].includes(mode)?3:0};
     return rec;
   }
   function finishFeedback(g) {
@@ -175,7 +206,7 @@ const Course = (() => {
       return !quizPhases.includes(g.phase)||Boolean(current(g));
     }catch{return false;}
   }
-  return {titles,levels,register,units,items,get,parseNum,identify,shuffle,hash,variant,judge,start,plan,current,queued,isExam,primary,submit,extras,finishFeedback,firstDaily,reward,choose,ending,advance,nextDay,intervention,scoreBy,valid,quizPhases};
+  return {titles,levels,register,units,items,get,parseNum,answerFormat,identify,shuffle,hash,variant,judge,start,plan,current,queued,isExam,primary,submit,extras,finishFeedback,firstDaily,reward,choose,ending,advance,nextDay,intervention,scoreBy,valid,quizPhases};
 })();
 window.Course=Course;
 function registerUnit(n,t){Course.register(n,t);}

@@ -2,7 +2,7 @@
   'use strict';
 
   const tabs = { report: '学习报告', cards: '学习手册', errors: '错题复盘' };
-  const causes = ['看漏条件', '公式混淆', '运算失误'];
+  const causes = Object.keys(window.VN_VOICE.cause);
   const sourceNames = {
     diagnostic: '首次诊断', morning: '日常训练', afternoon: '日常训练', chain: '连环题',
     extra: '加练', redo: '原题回忆', recall: '章节复测', notebook: '手册复测', exam: '终考'
@@ -96,7 +96,19 @@
           <tbody>${rows.join('')}</tbody></table>
         </div>
         <p class="nb-muted nb-note">表中依次显示正确题数和实际提交题数。诊断和训练使用提示的答对题保留在分母，训练同题只计第一次。无提示复测只统计未看提示的提交，包含手册复测和章节复测。终考显示已交的实际题数，不折算为卷面分。</p>
-      </section>`;
+      </section>${examReview(g)}`;
+  }
+
+  function examReview(g) {
+    const rows = (g?.records ?? []).filter(row => row.mode === 'exam');
+    if (rows.length !== 12 || examLocked(g)) return '';
+    const entries = rows.map((row, index) => {
+      const q = course().get(row.id);
+      const points = index < 8 ? 8 : 9;
+      return `<details class="nb-entry"><summary><span class="nb-muted">第 ${index + 1} 题 · ${row.correct ? points : 0} / ${points} 分</span>
+        <span>${escape(q.stem)}</span></summary><div class="nb-entry-body">${explanation(q, row.answer)}</div></details>`;
+    }).join('');
+    return `<section aria-label="期末卷逐题讲评"><h3>期末卷逐题讲评</h3>${entries}</section>`;
   }
 
   function unitSelect(unit, all = false) {
@@ -211,7 +223,7 @@
     const { q, result } = attempt;
     const heading = escape(q.skill ?? window.Tutor.units[q.unit - 1].cards[q.slot].term);
     const answerField = q.type === 'num'
-      ? '<label for="nb-answer">你的答案</label><input id="nb-answer" type="text" name="answer" maxlength="64" autocomplete="off" aria-describedby="nb-format nb-validate" required><span id="nb-format" class="nb-muted">可输入分数、小数或百分数，例如 1/4、0.25、25%。</span>'
+      ? '<label for="nb-answer">你的答案</label><input id="nb-answer" type="text" name="answer" maxlength="64" autocomplete="off" aria-describedby="nb-format nb-validate" required><span id="nb-format" class="nb-muted">可输入分数、小数、百分数或科学记数法。'+escape(course().answerFormat)+'</span>'
       : `<fieldset><legend>你的答案</legend>${attempt.order.map((i, n) => `<label class="nb-option"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="answer" value="${n}"${q.type === 'single' ? ' required' : ''}><span>${String.fromCharCode(65 + n)}. ${escape(q.options[i])}</span></label>`).join('')}</fieldset>`;
     const feedback = result ? `<div tabindex="-1" id="nb-result"><p class="nb-status" role="status">${result.record.correct
       ? result.record.hint ? '答对了。这次用了提示，已安排下次复习。' : '独立答对。本考点已通过本次复测。'

@@ -23,6 +23,10 @@ window.Player=(()=>{
   }
   function sceneLines(){
     const s=g(),d=day(),p=s.phase;
+    if(p==='outro'&&s.day===6){
+      const promise=d.choices[1].options[s.choice['6.1']];
+      return promise ? [...d.outro,['我',promise.label+'。','']] : d.outro;
+    }
     if(p==='intro'||p==='mid'||p==='outro')return d[p];
     if(p==='reply0'||p==='reply1'){const k=Number(p.at(-1));return d.choices[k].options[s.choice[s.day+'.'+k]]?.reply||[];}
     if(p==='reward')return K.reward(s)?d.win:d.miss;
@@ -78,7 +82,7 @@ window.Player=(()=>{
     const phaseNote=s.phase==='recall'?(K.plan(s).recallKind?.[s.idx]==='redo'?'原题回忆':'迁移新题'):labels[grp];
     let tray='';
     if(!rec){
-      if(q.type==='num')tray='<div class="vn-input"><label for="num" data-speaker>我</label><input id="num" type="text" aria-label="我的数值答案" inputmode="text" maxlength="82" autocomplete="off" spellcheck="false" placeholder="把算出的数告诉她，如 3/8" value="'+E(draft.text)+'"></div>';
+      if(q.type==='num')tray='<div class="vn-input"><label for="num" data-speaker>我</label><input id="num" type="text" aria-label="我的数值答案" aria-describedby="num-format" inputmode="text" maxlength="82" autocomplete="off" spellcheck="false" placeholder="把算出的数告诉她，如 3/8" value="'+E(draft.text)+'"></div>';
       else tray='<div class="vn-options" role="group" aria-label="我的作答">'+order.map((idx,j)=>{
         const marked=draft.selected.includes(idx);return '<button class="opt vn-option" data-act="opt" data-val="'+j+'" aria-pressed="'+marked+'"><span>'+String.fromCharCode(65+j)+'</span><span>'+E(q.options[idx])+'</span></button>';
       }).join('')+'</div>';
@@ -87,7 +91,7 @@ window.Player=(()=>{
     const meta='<span class="vn-qmeta">'+E(phaseNote)+'　'+E(pos)+'　<span>'+kind+'</span></span>';
     const context=q.context?'<div class="case-context">'+E(q.context)+'</div>':'';
     const body=rec?'<details class="last-q"><summary>回看题面与我的作答</summary>'+context+'<p>'+E(q.stem)+'</p><p><b>我的作答　</b>'+E(q.type==='num'?rec.answer:rec.answer.map(i=>q.options[i]).join('　／　'))+'</p></details>'+feedback(rec,q,exam):
-      context+'<div class="stem">'+E(q.stem)+'</div>'+(help?'<div class="hint"><b>夹在书里的提示</b><p>'+E(accessHint(q))+'</p></div>':'');
+      context+'<div class="stem">'+E(q.stem)+'</div>'+(q.type==='num'?'<small class="small muted" id="num-format">'+E(K.answerFormat)+'</small>':'')+(help?'<div class="hint"><b>夹在书里的提示</b><p>'+E(accessHint(q))+'</p></div>':'');
     const tools=rec?btn('对话记录','history','vn-link'):btn('草稿','scratch','vn-link')+(!exam&&s.phase!=='diagnostic'?btn(help?'已看提示':'提示','hint','vn-link'):'')+(!extra&&!['diagnostic','recall'].includes(s.phase)?btn('跳题','skip','vn-link'):'');
     const feedbackCue='<span class="vn-while-typing">显示整句</span><span class="vn-after-typing">'+(s.active?.repeat?'再做这一步':s.active?.needs?'进入加练':'继续')+'</span>　▸';
     const primary=rec?btn(feedbackCue,'feedback-next','vn-send'):btn(exam?'交卷　▸':'告诉她　▸','submit','vn-send');

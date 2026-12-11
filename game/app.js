@@ -45,7 +45,7 @@ const Client = (() => {
   function home(){
     page='home';app.innerHTML='<section class="stage title-screen"><img class="title-art" src="'+asset('cover')+'" alt="林夏栀在冬日图书馆的窗边举起两张车票">'+header()+'<div class="title-content"><div class="kicker">冬季学期 · 期末前七天</div><h1>概率论<span class="sub">不挂科才能谈恋爱<i>？！</i></span></h1><p class="tagline">“八十五分，两张去北岚的票。说好了啊。”</p><div class="hero-actions">'+
       (g?'<button class="hero-btn primary" data-act="continue"><b>'+(g.phase==='done'?'查看本周目':'继续上次')+'</b><span>→</span></button>':'')+
-      '<button class="hero-btn '+(g?'':'primary')+'" data-act="start"><b>开始七日复习</b><span>→</span></button><button class="hero-btn" data-act="gallery"><b>回忆册</b><span>◇</span></button></div></div><footer class="title-foot"><span>概率论与数理统计　·　单周目约 4 小时</span><button class="text-link" data-act="notes">学习手册 ↗</button></footer></section>';
+      '<button class="hero-btn '+(g?'':'primary')+'" data-act="start"><b>开始七日复习</b><span>→</span></button><button class="hero-btn" data-act="gallery"><b>回忆册</b><span>◇</span></button></div></div><footer class="title-foot"><span>概率论与数理统计　·　单周目约 4 小时　·　v1.0.2</span><button class="text-link" data-act="notes">学习手册 ↗</button></footer></section>';
     Names.paint(app,currentNames());Score.scene('day');
   }
   function setup(){
