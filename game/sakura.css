@@ -34,3 +34,6 @@
 .vn-while-typing,.is-typing .vn-after-typing{display:none}.is-typing .vn-while-typing{display:inline}
 .scene,.vn-quiz{touch-action:manipulation}.scene:not(.vn-choice),.stage.is-typing,.vn-answered{cursor:pointer}
 .vn-choice.is-typing .choice-deck{visibility:hidden;pointer-events:none}
+@media (orientation:landscape) and (max-height:540px){
+  .hero-actions{flex-wrap:wrap;width:max-content;max-width:calc(100vw - clamp(30px,7.5vw,150px) - 16px)}
+}

@@ -44,19 +44,23 @@
   }
 
   function fieldHTML(pair) {
-    const { player, heroine } = normalize(pair);
+    const clean = normalize(pair);
+    const player = I18n.en && clean.player === defaults.player ? 'Chen Yan' : clean.player;
+    const heroine = I18n.en && clean.heroine === defaults.heroine ? 'Lin Xiazhi' : clean.heroine;
     return '<div class="name-fields">' +
-      '<label class="name-field"><span>男主姓名</span><input type="text" name="player" value="' + escapeHTML(player) +
-      '" placeholder="' + defaults.player + '" maxlength="96" autocomplete="off" spellcheck="false"></label>' +
-      '<label class="name-field"><span>女主姓名</span><input type="text" name="heroine" value="' + escapeHTML(heroine) +
-      '" placeholder="' + defaults.heroine + '" maxlength="96" autocomplete="off" spellcheck="false"></label>' +
-      '<p class="name-hint">各限 12 个可见字符，留空使用默认名。</p></div>';
+      I18n.ui('<label class="name-field"><span>男主姓名</span><input type="text" name="player" value="') + escapeHTML(player) +
+      '" placeholder="' + I18n.tr(defaults.player,'Chen Yan') + '" maxlength="96" autocomplete="off" spellcheck="false"></label>' +
+      I18n.ui('<label class="name-field"><span>女主姓名</span><input type="text" name="heroine" value="') + escapeHTML(heroine) +
+      '" placeholder="' + I18n.tr(defaults.heroine,'Lin Xiazhi') + '" maxlength="96" autocomplete="off" spellcheck="false"></label>' +
+      I18n.ui('<p class="name-hint">各限 12 个可见字符，留空使用默认名。</p></div>');
   }
 
   function readFields(root) {
+    const player=root?.querySelector('.name-field input[name="player"]')?.value;
+    const heroine=root?.querySelector('.name-field input[name="heroine"]')?.value;
     return normalize({
-      heroine: root?.querySelector('.name-field input[name="heroine"]')?.value,
-      player: root?.querySelector('.name-field input[name="player"]')?.value
+      heroine: I18n.en && heroine==='Lin Xiazhi' ? defaults.heroine : heroine,
+      player: I18n.en && player==='Chen Yan' ? defaults.player : player
     });
   }
 
@@ -72,12 +76,15 @@
   }
 
   function substitute(value, pair, playerSpeaker) {
-    if (playerSpeaker && value.trim() === '我') return value.replace('我', () => pair.player);
+    const player = I18n.en && pair.player === defaults.player ? 'Chen Yan' : pair.player;
+    const heroine = I18n.en && pair.heroine === defaults.heroine ? 'Lin Xiazhi' : pair.heroine;
+    if (playerSpeaker && value.trim() === '我') return value.replace('我', () => player);
+    if (I18n.en && value.trim() === '旁白') return 'Narrator';
     return value.replace(words, token => {
       if (token[0] === '$' || token[0] === '\\') return token;
-      if (token === '{玩家名}') return pair.player;
-      if (token === '夏栀' && pair.heroine === defaults.heroine) return '夏栀';
-      return pair.heroine;
+      if (token === '{玩家名}') return player;
+      if (token === '夏栀' && pair.heroine === defaults.heroine) return I18n.tr('夏栀','Xiazhi');
+      return heroine;
     });
   }
 

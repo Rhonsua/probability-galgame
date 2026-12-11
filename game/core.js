@@ -2,8 +2,8 @@
 'use strict';
 const Course = (() => {
   const units = Object.create(null), items = Object.create(null);
-  const titles = ['事件与条件概率','随机变量与分布','联合分布与函数变换','期望、方差与协方差','极限定理与抽样分布','参数估计与假设检验'];
-  const levels = ['基础','期末','挑战'];
+  const titles = [I18n.ui('事件与条件概率'),I18n.ui('随机变量与分布'),I18n.ui('联合分布与函数变换'),I18n.ui('期望、方差与协方差'),I18n.ui('极限定理与抽样分布'),I18n.ui('参数估计与假设检验')];
+  const levels = [I18n.ui('基础'),I18n.ui('期末'),I18n.ui('挑战')];
   function random(seed) {
     let n = (seed >>> 0) || 1;
     return () => { n = (n + 0x6d2b79f5) >>> 0; let z = Math.imul(n ^ n >>> 15,n | 1); z ^= z + Math.imul(z ^ z >>> 7,z | 61); return ((z ^ z >>> 14) >>> 0)/4294967296; };
@@ -13,7 +13,7 @@ const Course = (() => {
     const a=values.slice(), r=random(seed);
     for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;
   }
-  const answerFormat = '整数填准确值。非整数可填准确分数，或四舍五入保留至少三位有效数字。';
+  const answerFormat = I18n.ui('整数填准确值。非整数可填准确分数，或四舍五入保留至少三位有效数字。');
   const numberToken = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
   function normalizedNumber(raw) {
     return String(raw).normalize('NFKC').trim().replace(/−/g,'-').replace(/[⁄∕]/g,'/');
@@ -64,7 +64,7 @@ const Course = (() => {
       const numeric=f[0].startsWith('N '), multi=/^M([23]) /.exec(f[0]), count=multi?Number(multi[1]):1;
       const stem=f[0].replace(/^(N |M[23] )/,''), id=[unit,tier,section,set[section].length].join('.');
       if(f.length!==(numeric?3:6)||numeric&&!Number.isFinite(parseNum(f[1])))throw Error('题目字段无效 '+id+' '+line);
-      items[id]={id,unit,tier,stem,type:numeric?'num':multi?'multi':'single',options:numeric?[]:f.slice(1,-1),answer:numeric?f[1]:'',count,reason:f[f.length-1],context:section==='chain'?set.context:'',slot:identify(unit,stem)};
+      items[id]={id,unit,tier,stem,type:numeric?'num':multi?'multi':'single',options:numeric?[]:f.slice(1,-1),answer:numeric?f[1]:'',count,reason:f[f.length-1],context:section==='chain'?set.context:'',slot:items[id]?.slot ?? identify(unit,stem)};
       set[section].push(id);
     }
     for(const set of units[unit])if(set.practice.length!==9||set.chain.length!==3)throw Error('题量不符 '+unit);
@@ -97,7 +97,8 @@ const Course = (() => {
   const phases=['intro','diagnostic','choice0','reply0','recall','morning','mid','choice1','reply1','afternoon','chain','workshop','reward','outro','daydone'];
   const quizPhases=['diagnostic','recall','morning','afternoon','chain'];
   function start(level,strict,seed=Date.now()>>>0){
-    return {version:1,seed:seed>>>0,level,strict,day:0,phase:'intro',line:0,dayTry:0,plans:{},idx:0,choice:{},bond:5,flags:0,review:[],records:[],memo:{},daily:[],finalScore:0,ending:'',queue:[],active:null,elapsed:0,created:Date.now(),lastSaved:Date.now(),serial:0,adjusted:false};
+    const runId=globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    return {version:1,runId,skipEnabled:false,achievementsBlocked:false,seed:seed>>>0,level,strict,day:0,phase:'intro',line:0,dayTry:0,plans:{},idx:0,choice:{},bond:5,flags:0,review:[],records:[],memo:{},daily:[],finalScore:0,ending:'',queue:[],active:null,elapsed:0,created:Date.now(),lastSaved:Date.now(),serial:0,adjusted:false};
   }
   const dayKey=g=>g.day+'-'+g.dayTry;
   function plan(g){
@@ -131,10 +132,15 @@ const Course = (() => {
     return w;
   }
   function extras(g,base,count) { for(let i=0;i<count;i++)g.queue.push({id:variant(base.unit,g.level,hash(g.seed+'extra'+(++g.serial)),base.slot),kind:'extra'}); }
+  function questionMode(g) {
+    if(queued(g))return g.queue[0].kind;
+    if(isExam(g))return 'exam';
+    return g.phase==='recall'?(plan(g).recallKind?.[g.idx]||'recall'):g.phase;
+  }
   function submit(g,value,hint=false){
     if(g.active)throw Error('答案已提交');
     const q=current(g);if(!q)throw Error('没有当前题目');
-    const extra=queued(g), correct=judge(q,value), mode=extra?g.queue[0].kind:(isExam(g)?'exam':g.phase==='recall'?(plan(g).recallKind?.[g.idx]||'recall'):g.phase);
+    const extra=queued(g), correct=judge(q,value), mode=questionMode(g);
     const rec={id:q.id,unit:q.unit,slot:q.slot,day:g.day,attempt:g.dayTry,mode,correct,hint:!!hint,answer:value,at:Date.now(),cause:'',idx:g.idx};
     g.records.push(rec);
     if(!correct||hint)recordWeak(g,q);
@@ -145,6 +151,14 @@ const Course = (() => {
     if(mode==='exam'&&correct)g.finalScore+=((g.phase==='morning'?g.idx:6+g.idx)<8?8:9);
     g.active={ri:g.records.length-1,extra,repeat:(mode==='chain'||mode==='extra')&&!correct,needs:!correct&&g.strict&&['morning','afternoon','chain'].includes(mode)?3:0};
     return rec;
+  }
+  function skip(g){
+    if(!g.skipEnabled||g.active||!quizPhases.includes(g.phase))return false;
+    const q=current(g);if(!q)return false;
+    g.records.push({id:q.id,unit:q.unit,slot:q.slot,day:g.day,attempt:g.dayTry,mode:questionMode(g),skipped:true,correct:false,hint:false,answer:null,at:Date.now(),cause:'',idx:g.idx});
+    if(queued(g))g.queue.shift();else g.idx++;
+    if(!queued(g)&&g.idx>=plan(g)[g.phase].length)advance(g);
+    return true;
   }
   function finishFeedback(g) {
     const a=g.active;if(!a)return;
@@ -160,6 +174,11 @@ const Course = (() => {
     return rows;
   }
   function reward(g){if(g.day===6)return g.finalScore>=85;const a=firstDaily(g);const goal=g.day===1?1:.8;return !!a.length&&a.filter(r=>r.correct).length/a.length >= Math.min(1,goal+(g.adjusted ? .1 : 0));}
+  function requiresRetry(g){
+    if(!g.strict||g.skipEnabled||g.day===6)return false;
+    const rows=firstDaily(g);
+    return !rows.length||rows.filter(r=>r.correct).length/rows.length<.85;
+  }
   function choose(g,at,idx){
     const options=window.VN_STORY.days[g.day].choices[at].options,key=g.day+'.'+at,prior=options[g.choice[key]],choice=options[idx];g.choice[key]=idx;
     g.bond=Math.max(0,Math.min(40,g.bond+choice.trust-(prior?.trust||0)));advance(g);
@@ -179,8 +198,8 @@ const Course = (() => {
   }
   function nextDay(g){
     if(g.day===6){g.ending=ending(g);g.phase='ending';g.line=0;return;}
-    const rows=firstDaily(g),rate=rows.length?rows.filter(r=>r.correct).length/rows.length:0;
-    if(g.strict&&rate<.85){g.dayTry++;g.phase='morning';g.line=g.idx=0;g.bond=Math.max(0,g.bond-1);g.adjusted=false;return;}
+    const rows=firstDaily(g);
+    if(requiresRetry(g)){g.dayTry++;g.phase='morning';g.line=g.idx=0;g.bond=Math.max(0,g.bond-1);g.adjusted=false;return;}
     g.daily[g.day]={correct:rows.filter(r=>r.correct).length,total:rows.length,attempts:g.dayTry+1};
     g.day++;g.dayTry=0;g.phase='intro';g.line=g.idx=0;g.adjusted=false;
   }
@@ -189,24 +208,26 @@ const Course = (() => {
     const q=current(g);if(!q)return '';
     g.flags++;g.bond=Math.max(0,g.bond-1);
     if(kind==='skip')g.adjusted=true;
-    if(isExam(g))return '这道题仍按第一次提交计分。先写下你已经确定的条件。';
-    if(g.strict||kind==='quick'){extras(g,q,g.strict?3:2);return '夏栀在原题前夹入了'+(g.strict?'三':'两')+'道同考点变式。做完再回来。';}
-    return '夏栀把试卷翻回了原处，今天的奖励正确率提高了。';
+    if(isExam(g))return I18n.ui('这道题仍按第一次提交计分。先写下你已经确定的条件。');
+    if(g.strict||kind==='quick'){extras(g,q,g.strict?3:2);return I18n.tr('夏栀在原题前夹入了'+(g.strict?'三':'两')+'道同考点变式。做完再回来。','{女主名} adds '+(g.strict?'three':'two')+' similar questions. Finish them, then return to this one.');}
+    return I18n.ui('夏栀把试卷翻回了原处，今天的奖励正确率提高了。');
   }
-  function scoreBy(g,unit,mode){const r=g.records.filter(v=>v.unit===unit&&v.mode===mode);return {n:r.length,ok:r.filter(v=>v.correct&&!v.hint).length};}
+  function scoreBy(g,unit,mode){const r=g.records.filter(v=>!v.skipped&&v.unit===unit&&v.mode===mode);return {n:r.length,ok:r.filter(v=>v.correct&&!v.hint).length};}
   function valid(g){
     if(!g||g.version!==1||![0,1,2].includes(g.level)||!Number.isInteger(g.day)||g.day<0||g.day>6||![...phases,'ending','done'].includes(g.phase)||!Array.isArray(g.records)||!Array.isArray(g.queue)||!Array.isArray(g.review)||!g.plans||!g.choice||!Number.isFinite(g.seed)||typeof g.strict!=='boolean'||!Number.isInteger(g.idx)||g.idx<0||!Number.isInteger(g.line)||g.line<0)return false;
     if(!g.memo||typeof g.memo!=='object'||!Array.isArray(g.daily)||!Number.isInteger(g.dayTry)||g.dayTry<0||!Number.isFinite(g.finalScore)||g.finalScore<0||g.finalScore>100||!Number.isFinite(g.bond)||!Number.isFinite(g.flags)||!Number.isFinite(g.elapsed))return false;
     if(['done','ending'].includes(g.phase)&&!Object.hasOwn(window.VN_STORY.endings,g.ending))return false;
     try{
-      for(const r of g.records){const q=get(r.id);if(r.unit!==q.unit||typeof r.correct!=='boolean'||(q.type==='num'?typeof r.answer!=='string':!Array.isArray(r.answer)))return false;}
+      if(g.runId!==undefined&&(typeof g.runId!=='string'||!/^[\w-]{1,100}$/.test(g.runId)))return false;
+      if(['skipEnabled','achievementsBlocked'].some(k=>g[k]!==undefined&&typeof g[k]!=='boolean'))return false;
+      for(const r of g.records){const q=get(r.id);if(r.unit!==q.unit||typeof r.correct!=='boolean'||(r.skipped===true?r.correct||r.answer!==null:q.type==='num'?typeof r.answer!=='string':!Array.isArray(r.answer)))return false;}
       for(const w of g.review)if(!Number.isInteger(w.unit)||w.unit<1||w.unit>6||![0,1,2].includes(w.slot)||(w.source&&!get(w.source)))return false;
       for(const deck of Object.values(g.plans))for(const p of quizPhases){if(!Array.isArray(deck[p])||deck[p].some(id=>!get(id)))return false;}
-      if(g.active&&(!Number.isInteger(g.active.ri)||!g.records[g.active.ri]))return false;
+      if(g.active&&(!Number.isInteger(g.active.ri)||!g.records[g.active.ri]||g.records[g.active.ri].skipped))return false;
       return !quizPhases.includes(g.phase)||Boolean(current(g));
     }catch{return false;}
   }
-  return {titles,levels,register,units,items,get,parseNum,answerFormat,identify,shuffle,hash,variant,judge,start,plan,current,queued,isExam,primary,submit,extras,finishFeedback,firstDaily,reward,choose,ending,advance,nextDay,intervention,scoreBy,valid,quizPhases};
+  return {titles,levels,register,units,items,get,parseNum,answerFormat,identify,shuffle,hash,variant,judge,start,plan,current,queued,isExam,primary,submit,skip,extras,finishFeedback,firstDaily,reward,requiresRetry,choose,ending,advance,nextDay,intervention,scoreBy,valid,quizPhases};
 })();
 window.Course=Course;
 function registerUnit(n,t){Course.register(n,t);}

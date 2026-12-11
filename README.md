@@ -8,14 +8,17 @@
 
 | 平台 | 下载 | 启动方式 |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Windows 便携版 ZIP](https://github.com/Rhonsua/probability-galgame/releases/download/v1.0.2/Probability-Galgame-v1.0.2-Windows-x64.zip) | 完整解压，再双击「概率论不挂科才能谈恋爱.exe」。需要 Microsoft Edge WebView2 运行时。 |
-| Android 7.0 及以上 | [Android APK](https://github.com/Rhonsua/probability-galgame/releases/download/v1.0.2/Probability-Galgame-v1.0.2-Android.apk) | 下载 APK，在手机上点开安装，支持横屏和竖屏。 |
+| Windows 10/11 x64 | [Windows 便携版 ZIP](https://github.com/Rhonsua/probability-galgame/releases/download/v1.0.3/Probability-Galgame-v1.0.3-Windows-x64.zip) | 完整解压，再双击「概率论不挂科才能谈恋爱.exe」。需要 Microsoft Edge WebView2 运行时。 |
+| Android 7.0 及以上 | [Android APK](https://github.com/Rhonsua/probability-galgame/releases/download/v1.0.3/Probability-Galgame-v1.0.3-Android.apk) | 下载 APK，在手机上点开安装，支持横屏和竖屏。 |
 
 也可以下载仓库源码、解压，用电脑浏览器打开 `index.html`。剧情、题库、插画和公式都可以离线使用。[查看全部发行版本](https://github.com/Rhonsua/probability-galgame/releases)
 
 ## 怎么玩
 
 - 开局可自定义两位主角的姓名。题目分基础、期末、挑战三档，督学可单独选择普通或严格。
+- 标题画面的 **Language** 可以切换中文和 English。游戏中从「暂停 → 设置与存档 → Language」切换，可接着当前进度游玩。
+- 开局或暂停时可以开启「允许跳题」。开启即锁定本周目的新成就，已经获得的成就保留。跳过的试题得 0 分；开启跳题时，严格督学也可直接进入次日。
+- 标题画面和暂停菜单内可查看 8 项成就及其条件。跨设备导入存档时，两边已获得的成就会合并。
 - 台词逐字显示。点背景、人物或对话框都能补全当前句，再点一次进入下一句。遇到分支时直接选回应。
 - 日练可以看提示和解析。用过提示或答错的考点会进入错题本，之后还有回顾和变式。纸笔题适合先自己列式，再核对检查点。
 - 数值题可填准确分数。用小数作近似时，按四舍五入至少保留三位有效数字。期末 12 题全部交卷后，可在学习报告展开每一题，核对作答、得分和解析。

@@ -206,7 +206,9 @@
       return 2 + (state >>> 24) % 8;
     }
 
-    return generators[unit - 1][level][slot](draw(), draw(), draw());
+    const parameters = [draw(), draw(), draw()];
+    const question = generators[unit - 1][level][slot](...parameters);
+    return window.Tutor.localizeVariant?.(question, unit, level, slot, ...parameters) ?? question;
   }
 
   window.Tutor = { units, makeVariant };
