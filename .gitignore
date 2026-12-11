@@ -1,0 +1,18 @@
+# 本地制作材料与构建产物
+/剧本交接/
+/剧本润色交接包/
+/美术/
+/平台源码/build-platforms.ps1
+/lib/
+/游玩说明.txt
+/*.zip
+/*.apk
+/*.exe
+
+# 本机存档、签名文件和配置
+*.WebView2/
+*.p12
+*.keystore
+*.jks
+.env
+.env.*
